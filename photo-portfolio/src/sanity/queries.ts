@@ -46,6 +46,11 @@ export type Project = ProjectSummary & {
   photos: (Photo | null)[] | null;
 };
 
+/** A home-grid photo, with the project it belongs to (the newest, if several). */
+export type HomePhoto = Photo & {
+  project?: { title: string; slug: string } | null;
+};
+
 export type SocialLink = { _key: string; label: string; url: string };
 
 export type SiteSettings = {
@@ -56,6 +61,7 @@ export type SiteSettings = {
   seriesTitle?: string;
   seriesDescription?: string;
   heroImage?: SanityImage;
+  headerPhotos?: (HomePhoto | null)[] | null;
   email?: string;
   socialLinks?: SocialLink[];
 };
@@ -77,12 +83,14 @@ const IMAGE = /* groq */ `{
   asset->{ _id, metadata { lqip, dimensions { width, height, aspectRatio } } }
 }`;
 
-const PHOTO = /* groq */ `{
+const PHOTO_FIELDS = /* groq */ `
   _id, title, "slug": slug.current, description,
   year, camera, medium, format, filmStock, location,
   image ${IMAGE},
   people[]->{ _id, name }
-}`;
+`;
+
+const PHOTO = /* groq */ `{${PHOTO_FIELDS}}`;
 
 const ALL_PHOTOS = /* groq */ `*[_type == "photo" && defined(slug.current) && defined(image.asset)]
   | order(coalesce(publishedAt, _createdAt) desc)`;
@@ -112,13 +120,20 @@ export const SEQUENCE_QUERY = defineQuery(`{
   "all": ${ALL_PHOTOS}${PHOTO}
 }`);
 
+/** A photo plus the newest project that includes it, so the home grid can link there. */
+const HOME_PHOTO = /* groq */ `{${PHOTO_FIELDS},
+  "project": *[_type == "project" && defined(slug.current) && references(^._id)]
+    | order(year desc, _createdAt desc)[0]{ title, "slug": slug.current }
+}`;
+
 export const HOME_QUERY = defineQuery(`{
   "settings": ${SETTINGS}{
     siteName, title, byline, intro, seriesTitle, seriesDescription,
-    heroImage ${IMAGE}
+    heroImage ${IMAGE},
+    "headerPhotos": headerPhotos[]->${HOME_PHOTO}
   },
-  "featured": ${SETTINGS}.featuredPhotos[]->${PHOTO},
-  "all": ${ALL_PHOTOS}${PHOTO},
+  "featured": ${SETTINGS}.featuredPhotos[]->${HOME_PHOTO},
+  "all": ${ALL_PHOTOS}${HOME_PHOTO},
   "hasAbout": count(*[_type == "page" && slug.current == "about"]) > 0
 }`);
 
@@ -155,8 +170,11 @@ export const PAGE_SLUGS_QUERY = defineQuery(
 );
 
 /** Featured photos if set (dropping unpublished/deleted refs), else all photos. */
-export function photoSequence(data: { featured?: (Photo | null)[] | null; all: Photo[] }): Photo[] {
-  const featured = (data.featured ?? []).filter((photo): photo is Photo =>
+export function photoSequence<T extends Photo>(data: {
+  featured?: (T | null)[] | null;
+  all: T[];
+}): T[] {
+  const featured = (data.featured ?? []).filter((photo): photo is T =>
     Boolean(photo?.slug && photo.image?.asset),
   );
   return featured.length > 0 ? featured : data.all;

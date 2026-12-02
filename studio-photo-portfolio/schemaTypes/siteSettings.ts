@@ -26,6 +26,16 @@ export const siteSettings = defineType({
       group: 'home',
     }),
     defineField({
+      name: 'headerPhotos',
+      title: 'Header photos',
+      type: 'array',
+      description:
+        'Shown side by side at the top of the home page, in this order. Pick up to 6; around 4 works best.',
+      of: [defineArrayMember({ type: 'reference', to: [{ type: 'photo' }] })],
+      validation: (rule) => rule.unique().max(6),
+      group: 'home',
+    }),
+    defineField({
       name: 'heroImage',
       title: 'Hero image',
       type: 'image',

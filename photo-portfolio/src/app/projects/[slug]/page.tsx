@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { PhotoDetails } from '@/components/PhotoDetails';
 import { shortCaption } from '@/components/PhotoMeta';
-import { SanityPicture } from '@/components/SanityPicture';
-import { urlFor } from '@/sanity/image';
+import { type CarouselSlide, ProjectCarousel } from '@/components/ProjectCarousel';
+import { croppedSize, urlFor } from '@/sanity/image';
 import { getProjectSlugs, loadProject, projectHref } from '@/sanity/projects';
+import type { Photo } from '@/sanity/queries';
 
 type Params = Promise<{ slug: string }>;
 
@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * A project as a photo essay: the introduction, then each photo in order at
- * full width with its details, then links to the neighbouring projects.
+ * A project: the introduction, then its photos in a carousel (with a
+ * full-screen zoom view), then links to the neighbouring projects.
  * Photo titles aren't shown: within a project they're working names
  * (often just the export filename), so each photo is captioned by its
  * details alone.
@@ -64,28 +64,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
       </header>
 
       {photos.length > 0 ? (
-        <ol className="project-photos">
-          {photos.map((photo, index) => (
-            <li key={photo._id}>
-              <figure className="project-photo">
-                <SanityPicture
-                  image={photo.image}
-                  alt={photo.image.alt ?? photoAlt(shortCaption(photo))}
-                  width={2400}
-                  sizes="(max-width: 1600px) 100vw, 1600px"
-                  className="project-photo-image"
-                  priority={index === 0}
-                />
-                <figcaption className="project-photo-caption">
-                  <PhotoDetails photo={photo} />
-                  {photo.description && (
-                    <p className="project-photo-description">{photo.description}</p>
-                  )}
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ol>
+        <ProjectCarousel title={project.title} slides={photos.map(toSlide)} />
       ) : (
         <p className="empty-state">This project has no published photographs yet.</p>
       )}
@@ -98,6 +77,32 @@ export default async function ProjectPage({ params }: { params: Params }) {
       )}
     </article>
   );
+}
+
+/**
+ * What the carousel needs for one photo. Built here on the server, so the
+ * Sanity client stays out of the browser bundle.
+ */
+function toSlide(photo: Photo): CarouselSlide {
+  const size = croppedSize(photo.image) ?? { width: 3000, height: 2000 };
+  return {
+    id: photo.slug,
+    src: urlFor(photo.image).url(),
+    alt: photo.image.alt ?? photoAlt(shortCaption(photo)),
+    width: size.width,
+    height: size.height,
+    lqip: photo.image.asset.metadata?.lqip,
+    details: {
+      location: photo.location,
+      year: photo.year,
+      camera: photo.camera,
+      medium: photo.medium,
+      format: photo.format,
+      filmStock: photo.filmStock,
+      people: photo.people,
+    },
+    description: photo.description,
+  };
 }
 
 /** Fallback alt text when the image has none, e.g. "Photograph, Pontevedra, 1959". */

@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 
 import { shortCaption } from '@/components/PhotoMeta';
 import { SanityPicture } from '@/components/SanityPicture';
 import { client } from '@/sanity/client';
-import { HOME_QUERY, type Photo, photoSequence, type SiteSettings } from '@/sanity/queries';
+import { croppedSize } from '@/sanity/image';
+import { HOME_QUERY, type HomePhoto, photoSequence, type SiteSettings } from '@/sanity/queries';
 
 type HomeData = {
   settings: SiteSettings | null;
-  featured: (Photo | null)[] | null;
-  all: Photo[];
+  featured: (HomePhoto | null)[] | null;
+  all: HomePhoto[];
   hasAbout: boolean;
 };
 
@@ -17,11 +19,38 @@ export default async function Home() {
   const settings = data.settings ?? {};
   const photos = photoSequence(data);
   const title = settings.title ?? settings.siteName ?? 'Photographs';
+  const headerPhotos = (settings.headerPhotos ?? []).filter((photo): photo is HomePhoto =>
+    Boolean(photo?.slug && photo.image?.asset),
+  );
 
   return (
     <>
       <section className="hero">
-        <h1 className="display">{title}</h1>
+        {/* Visually hidden: the page still has a title for screen readers and search. */}
+        <h1 className="sr-only">{title}</h1>
+        {headerPhotos.length > 0 && (
+          <ul className="header-photos">
+            {headerPhotos.map((photo) => {
+              const size = croppedSize(photo.image);
+              // Grow each photo in proportion to its width, so the row shares one height.
+              const ratio = size ? size.width / size.height : 1;
+              return (
+                <li key={photo._id} style={{ '--ratio': ratio } as CSSProperties}>
+                  <Link {...homePhotoLink(photo)} className="header-photo">
+                    <SanityPicture
+                      image={photo.image}
+                      alt={photo.image.alt ?? (shortCaption(photo) || photo.title)}
+                      width={1200}
+                      sizes="(max-width: 640px) 70vw, 30vw"
+                      className="header-photo-image"
+                      priority
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {settings.heroImage?.asset && (
           <SanityPicture
             image={settings.heroImage}
@@ -52,22 +81,17 @@ export default async function Home() {
         )}
       </section>
 
-      <section className="series" id="work" aria-labelledby="series-title">
-        <header className="series-header">
-          <h2 className="section-title" id="series-title">
-            {settings.seriesTitle ?? 'Work'}
-          </h2>
-          {settings.seriesDescription && (
-            <p className="series-description">{settings.seriesDescription}</p>
-          )}
-        </header>
+      {/* No visible heading; screen readers still get the section's name. */}
+      <section className="series" id="work" aria-label={settings.seriesTitle ?? 'Photographs'}>
+        {settings.seriesDescription && (
+          <p className="series-description series-intro">{settings.seriesDescription}</p>
+        )}
 
         {photos.length > 0 ? (
           <ul className="photo-grid">
             {photos.map((photo, index) => (
               <li key={photo._id}>
-                {/* scroll={false}: the photo opens in the lightbox over the grid */}
-                <Link href={`/photos/${photo.slug}`} scroll={false} className="photo-tile">
+                <Link {...homePhotoLink(photo)} className="photo-tile">
                   <SanityPicture
                     image={photo.image}
                     alt={photo.image.alt ?? photo.title}
@@ -77,7 +101,8 @@ export default async function Home() {
                     priority={index < 3}
                   />
                   <span className="photo-tile-caption">
-                    <span>{photo.title}</span>
+                    {/* Inside a project, photo titles are working names: show the project. */}
+                    <span>{photo.project?.title ?? photo.title}</span>
                     {shortCaption(photo) && <span>{shortCaption(photo)}</span>}
                   </span>
                 </Link>
@@ -92,4 +117,15 @@ export default async function Home() {
       </section>
     </>
   );
+}
+
+/**
+ * Where a home-page photo leads: a photo in a project opens the project on
+ * that photo; any other photo opens in the lightbox over the page, which
+ * mustn't scroll (scroll={false}).
+ */
+function homePhotoLink(photo: HomePhoto) {
+  return photo.project
+    ? { href: `/projects/${photo.project.slug}#${photo.slug}` }
+    : { href: `/photos/${photo.slug}`, scroll: false };
 }
