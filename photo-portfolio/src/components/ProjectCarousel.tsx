@@ -118,7 +118,12 @@ export function ProjectCarousel({ title, slides }: { title: string; slides: Caro
     if (!strip || !thumb) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     strip.scrollTo({
-      left: thumb.offsetLeft - strip.clientWidth / 2 + thumb.clientWidth / 2,
+      left:
+        thumb.getBoundingClientRect().left -
+        strip.getBoundingClientRect().left +
+        strip.scrollLeft -
+        strip.clientWidth / 2 +
+        thumb.clientWidth / 2,
       behavior: reduceMotion ? 'auto' : 'smooth',
     });
   }, [index]);
