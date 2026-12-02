@@ -213,10 +213,60 @@ a {
   padding: clamp(24px, 6vw, 72px) 0 clamp(48px, 8vw, 112px);
 }
 
+/* Header photos: one row at a shared height, each photo at its own shape. */
+.header-photos {
+  display: flex;
+  gap: clamp(8px, 1.5vw, 24px);
+  list-style: none;
+  margin: 0 0 clamp(24px, 4vw, 48px);
+  padding: 0;
+}
+
+.header-photos > li {
+  flex: var(--ratio, 1) 1 0;
+  min-width: 0;
+}
+
+.header-photo {
+  display: block;
+}
+
+.header-photo-image {
+  background: var(--line);
+  display: block;
+  height: auto;
+  transition: opacity 200ms ease;
+  width: 100%;
+}
+
+.header-photo:hover .header-photo-image {
+  opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+  /* Phones: a strip that scrolls sideways, each photo at a fixed height. */
+  .header-photos {
+    margin-inline: calc(-1 * var(--gutter));
+    overflow-x: auto;
+    padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .header-photos > li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .header-photo-image {
+    height: min(60vw, 320px);
+    width: auto;
+  }
+}
+
 .hero-image {
   display: block;
   height: auto;
-  margin-top: clamp(24px, 4vw, 48px);
   width: 100%;
 }
 
@@ -253,16 +303,13 @@ a {
   padding: clamp(32px, 5vw, 64px) 0 clamp(64px, 10vw, 128px);
 }
 
-.series-header {
-  display: grid;
-  gap: 16px 48px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  margin-bottom: clamp(32px, 5vw, 64px);
-}
-
 .series-description {
   margin: 0;
   max-width: 62ch;
+}
+
+.series-intro {
+  margin-bottom: clamp(32px, 5vw, 64px);
 }
 
 .photo-grid {
@@ -322,10 +369,6 @@ a {
 }
 
 @media (max-width: 640px) {
-  .series-header {
-    grid-template-columns: 1fr;
-  }
-
   .photo-grid {
     grid-template-columns: 1fr;
   }
@@ -434,37 +477,259 @@ a {
   max-width: 62ch;
 }
 
-.project-photos {
-  display: grid;
-  gap: clamp(64px, 10vw, 144px);
-  list-style: none;
-  margin: 0;
+/*
+ * Carousel: one photo at a time, fitted to the screen whatever its orientation.
+ * The row keeps a fixed height (so nothing below jumps between portrait and
+ * landscape photos) but is only as wide as the photo, so the chevrons sit
+ * right beside it.
+ */
+.carousel {
+  --carousel-height: min(76vh, 1000px);
+  --carousel-arrow: 40px;
+  --carousel-thumb: 96px;
+}
+
+.carousel-frame {
+  align-items: center;
+  display: flex;
+  gap: clamp(2px, 1vw, 12px);
+  height: var(--carousel-height);
+  justify-content: center;
+}
+
+.carousel-stage {
+  display: flex;
+  min-width: 0;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.carousel-slide[hidden] {
+  display: none;
+}
+
+.carousel-zoom-trigger {
+  background: none;
+  border: 0;
+  cursor: zoom-in;
+  display: block;
   padding: 0;
 }
 
-.project-photo {
-  margin: 0;
-}
-
-/* The whole photo fits on screen, centred, whatever its orientation. */
-.project-photo-image {
+.carousel-image {
   display: block;
   height: auto;
-  margin: 0 auto;
-  max-height: 88vh;
-  max-width: 100%;
+  max-height: var(--carousel-height);
+  /* The page column, less the two chevrons and their gaps. */
+  max-width: calc(
+    min(100vw, var(--max-width)) -
+    2 *
+    var(--gutter) -
+    2 *
+    var(--carousel-arrow) -
+    24px
+  );
   width: auto;
 }
 
-.project-photo-caption {
+.carousel-arrow {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--fg);
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  height: 64px;
+  justify-content: center;
+  opacity: 0.5;
+  padding: 0;
+  transition: opacity 150ms ease;
+  width: var(--carousel-arrow);
+}
+
+.carousel-arrow svg {
+  display: block;
+}
+
+.carousel-arrow:hover:not(:disabled),
+.carousel-arrow:focus-visible {
+  opacity: 1;
+}
+
+.carousel-arrow:disabled {
+  cursor: default;
+  opacity: 0.12;
+}
+
+.carousel-counter {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-meta-stack);
+  font-size: 0.8rem;
+  margin: 16px 0 0;
+  padding-bottom: 12px;
+  text-align: center;
+}
+
+.carousel-caption {
   display: grid;
   gap: 12px;
   padding-top: 16px;
 }
 
-.project-photo-description {
+.carousel-description {
   margin: 0;
   max-width: 62ch;
+}
+
+.carousel-thumbs {
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  margin: 32px 0 0;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+  scrollbar-width: thin;
+}
+
+/* Keep every thumbnail at full size; the strip scrolls sideways instead of squeezing them. */
+.carousel-thumbs > li {
+  flex: none;
+}
+
+.carousel-thumb {
+  background: var(--line);
+  border: 0;
+  cursor: pointer;
+  display: block;
+  opacity: 0.45;
+  padding: 0;
+  transition: opacity 150ms ease;
+}
+
+.carousel-thumb img {
+  display: block;
+  height: var(--carousel-thumb);
+  width: auto;
+}
+
+.carousel-thumb:hover,
+.carousel-thumb[aria-current="true"] {
+  opacity: 1;
+}
+
+.carousel-thumb[aria-current="true"] {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
+}
+
+/* Zoom view: the photo full screen over a dimmed page. */
+.zoom {
+  background: transparent;
+  border: 0;
+  color: var(--inverse-fg);
+  height: 100dvh;
+  inset: 0;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  padding: 0;
+  width: 100vw;
+}
+
+.zoom::backdrop {
+  background: rgb(10 10 10 / 0.92);
+}
+
+.zoom-figure {
+  align-items: center;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  margin: 0;
+  overflow: hidden;
+  padding: 56px clamp(12px, 6vw, 96px);
+}
+
+.zoom-image {
+  cursor: zoom-in;
+  display: block;
+  height: auto;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  transition: transform 200ms ease;
+  width: auto;
+}
+
+.zoom-image[data-zoomed="true"] {
+  cursor: zoom-out;
+  touch-action: none;
+  transform: scale(var(--zoom-scale));
+}
+
+.zoom-close,
+.zoom-nav {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.8;
+  position: fixed;
+  z-index: 1;
+}
+
+.zoom-close:hover,
+.zoom-close:focus-visible,
+.zoom-nav:hover,
+.zoom-nav:focus-visible {
+  opacity: 1;
+}
+
+.zoom-close {
+  align-items: center;
+  display: flex;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+}
+
+.zoom-close svg {
+  display: block;
+}
+
+.zoom-nav {
+  padding: 24px 12px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.zoom-nav svg {
+  display: block;
+}
+
+.zoom-nav--prev {
+  left: 4px;
+}
+
+.zoom-nav--next {
+  right: 4px;
+}
+
+.zoom-position {
+  bottom: 16px;
+  color: var(--inverse-muted);
+  font-family: var(--font-meta-stack);
+  font-size: 0.8rem;
+  left: 50%;
+  margin: 0;
+  position: fixed;
+  translate: -50% 0;
 }
 
 .project-pager {
@@ -483,9 +748,10 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .project-photo-image {
-    max-height: none;
-    width: 100%;
+  .carousel {
+    --carousel-height: min(70vh, 640px);
+    --carousel-arrow: 28px;
+    --carousel-thumb: 72px;
   }
 }
 
@@ -879,7 +1145,14 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zoom-image,
+  .carousel-thumb,
+  .carousel-arrow {
+    transition: none;
+  }
+
   .photo-tile-image,
+  .header-photo-image,
   .lightbox-nav,
   .lightbox-close {
     transition: none;

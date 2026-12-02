@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-import { urlFor } from '@/sanity/image';
+import { croppedSize, urlFor } from '@/sanity/image';
 import type { SanityImage } from '@/sanity/queries';
 
 type Props = {
@@ -28,13 +28,9 @@ export function SanityPicture({
   priority,
   aspectRatio: fixedRatio,
 }: Props) {
-  const dimensions = image.asset.metadata?.dimensions;
   // The URL builder applies the Studio crop, so size the box to the cropped area.
-  const crop = image.crop ?? { top: 0, bottom: 0, left: 0, right: 0 };
-  const naturalRatio = dimensions
-    ? (dimensions.width * (1 - crop.left - crop.right)) /
-      (dimensions.height * (1 - crop.top - crop.bottom))
-    : 3 / 2;
+  const size = croppedSize(image);
+  const naturalRatio = size ? size.width / size.height : 3 / 2;
   const height = Math.round(width / (fixedRatio ?? naturalRatio));
   const lqip = image.asset.metadata?.lqip;
 

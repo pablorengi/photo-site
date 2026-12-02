@@ -1,8 +1,20 @@
 import { mediumLabel } from '@/components/PhotoMeta';
 import type { Photo } from '@/sanity/queries';
 
+/** The fields PhotoDetails shows: any photo works, with or without its image data. */
+export type PhotoDetailFields = Pick<
+  Photo,
+  'location' | 'year' | 'camera' | 'medium' | 'format' | 'filmStock' | 'people'
+>;
+
 /** Location / Year / Camera / Medium / People, skipping empty rows. */
-export function PhotoDetails({ photo, className }: { photo: Photo; className?: string }) {
+export function PhotoDetails({
+  photo,
+  className,
+}: {
+  photo: PhotoDetailFields;
+  className?: string;
+}) {
   const people = photo.people
     ?.filter(Boolean)
     .map((person) => person.name)
