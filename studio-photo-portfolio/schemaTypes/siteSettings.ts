@@ -80,6 +80,16 @@ export const siteSettings = defineType({
       group: 'home',
     }),
     defineField({
+      name: 'projects',
+      title: 'Projects order',
+      type: 'array',
+      description:
+        'Projects shown on the projects page, in this order. Leave empty to show all projects, newest first.',
+      of: [defineArrayMember({ type: 'reference', to: [{ type: 'project' }] })],
+      validation: (rule) => rule.unique(),
+      group: 'site',
+    }),
+    defineField({
       name: 'email',
       title: 'Contact email',
       type: 'string',

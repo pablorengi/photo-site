@@ -63,7 +63,7 @@ export default async function RootLayout({
     pageSlugs.includes('contact') || Boolean(settings?.email) || socialLinks.length > 0;
 
   const links: NavLink[] = [
-    { href: '/', label: 'Work' },
+    { href: '/projects', label: 'Projects' },
     ...(pageSlugs.includes('about') ? [{ href: '/about', label: 'About' }] : []),
     ...(hasContact ? [{ href: '/contact', label: 'Contact' }] : []),
   ];

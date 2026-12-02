@@ -14,8 +14,8 @@ export function SiteHeader({ siteName, links }: { siteName: string; links: NavLi
   // biome-ignore lint/correctness/useExhaustiveDependencies: run on route change
   useEffect(() => setOpen(false), [pathname]);
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' || pathname.startsWith('/photos/') : pathname === href;
+  // A section link stays active on its sub-pages, e.g. Projects on /projects/<slug>.
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className="site-header">
