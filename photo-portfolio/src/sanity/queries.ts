@@ -32,6 +32,20 @@ export type Photo = {
   people?: { _id: string; name: string }[];
 };
 
+export type ProjectSummary = {
+  _id: string;
+  title: string;
+  slug: string;
+  year?: string;
+  /** The cover image, or the first photo's image if none is set. */
+  cover?: SanityImage | null;
+};
+
+export type Project = ProjectSummary & {
+  description?: string;
+  photos: (Photo | null)[] | null;
+};
+
 export type SocialLink = { _key: string; label: string; url: string };
 
 export type SiteSettings = {
@@ -73,6 +87,14 @@ const PHOTO = /* groq */ `{
 const ALL_PHOTOS = /* groq */ `*[_type == "photo" && defined(slug.current) && defined(image.asset)]
   | order(coalesce(publishedAt, _createdAt) desc)`;
 
+const PROJECT_SUMMARY = /* groq */ `{
+  _id, title, "slug": slug.current, year,
+  "cover": coalesce(coverImage, photos[0]->image)${IMAGE}
+}`;
+
+const ALL_PROJECTS = /* groq */ `*[_type == "project" && defined(slug.current)]
+  | order(year desc, _createdAt desc)`;
+
 const SETTINGS = /* groq */ `*[_type == "siteSettings" && _id == "siteSettings"][0]`;
 
 /** Header/footer data: settings plus which pages exist, for the nav. */
@@ -100,6 +122,25 @@ export const HOME_QUERY = defineQuery(`{
   "hasAbout": count(*[_type == "page" && slug.current == "about"]) > 0
 }`);
 
+/**
+ * Projects in display order: the order set in site settings if any,
+ * otherwise every project, newest first.
+ */
+export const PROJECTS_QUERY = defineQuery(`{
+  "ordered": ${SETTINGS}.projects[]->${PROJECT_SUMMARY},
+  "all": ${ALL_PROJECTS}${PROJECT_SUMMARY}
+}`);
+
+export const PROJECT_QUERY = defineQuery(`
+  *[_type == "project" && slug.current == $slug][0]{
+    _id, title, "slug": slug.current, year, description,
+    "cover": coalesce(coverImage, photos[0]->image)${IMAGE},
+    photos[]->${PHOTO}
+  }
+`);
+
+export const PROJECT_SLUGS_QUERY = defineQuery(`${ALL_PROJECTS}.slug.current`);
+
 export const PHOTO_SLUGS_QUERY = defineQuery(`${ALL_PHOTOS}.slug.current`);
 
 export const PAGE_QUERY = defineQuery(`{
@@ -119,4 +160,15 @@ export function photoSequence(data: { featured?: (Photo | null)[] | null; all: P
     Boolean(photo?.slug && photo.image?.asset),
   );
   return featured.length > 0 ? featured : data.all;
+}
+
+/** Projects in the order set in site settings (dropping broken refs), else all projects. */
+export function projectSequence(data: {
+  ordered?: (ProjectSummary | null)[] | null;
+  all: ProjectSummary[];
+}): ProjectSummary[] {
+  const ordered = (data.ordered ?? []).filter((project): project is ProjectSummary =>
+    Boolean(project?.slug),
+  );
+  return ordered.length > 0 ? ordered : data.all;
 }

@@ -20,7 +20,7 @@ export const page = defineType({
       options: { source: 'title', maxLength: 96 },
       validation: (rule) =>
         rule.required().custom((slug) => {
-          const reserved = ['photos', 'api', 'studio'];
+          const reserved = ['photos', 'projects', 'api', 'studio'];
           return slug?.current && reserved.includes(slug.current)
             ? `"${slug.current}" is used by the site itself`
             : true;

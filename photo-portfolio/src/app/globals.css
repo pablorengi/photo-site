@@ -120,12 +120,13 @@ a {
    Header
    --------------------------------------------------------------------------- */
 
+/* Three columns, so the nav sits in the exact centre whatever the site name's length. */
 .site-header {
   align-items: center;
   background: var(--bg);
-  display: flex;
+  display: grid;
   gap: 24px;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   margin: 0 auto;
   max-width: var(--max-width);
   padding: 20px var(--gutter);
@@ -136,6 +137,7 @@ a {
 }
 
 .site-name {
+  justify-self: start;
   font-size: clamp(1rem, 2vw, 1.35rem);
   letter-spacing: -0.04em;
   text-decoration: none;
@@ -171,6 +173,11 @@ a {
 }
 
 @media (max-width: 640px) {
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+  }
+
   .menu-toggle {
     display: block;
   }
@@ -321,6 +328,164 @@ a {
 
   .photo-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Projects
+   --------------------------------------------------------------------------- */
+
+.projects {
+  padding: clamp(24px, 6vw, 72px) 0 clamp(64px, 10vw, 128px);
+}
+
+.project-grid {
+  display: grid;
+  gap: clamp(32px, 4vw, 56px) clamp(16px, 2.5vw, 40px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.project-tile {
+  display: block;
+  text-decoration: none;
+}
+
+.project-tile-image {
+  aspect-ratio: 3 / 2;
+  background: var(--line);
+  display: block;
+  height: auto;
+  object-fit: cover;
+  transition: opacity 200ms ease;
+  width: 100%;
+}
+
+.project-tile:hover .project-tile-image {
+  opacity: 0.85;
+}
+
+.project-tile-caption {
+  align-items: baseline;
+  color: var(--muted);
+  display: flex;
+  font-family: var(--font-meta-stack);
+  font-size: 0.75rem;
+  gap: 12px;
+  justify-content: space-between;
+  padding-top: 12px;
+}
+
+.project-tile-title {
+  color: var(--fg);
+  font-family: var(--font-heading-stack);
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.project-tile:hover .project-tile-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.project {
+  padding: 8px 0 clamp(48px, 8vw, 96px);
+}
+
+.project-bar {
+  color: var(--muted);
+  display: flex;
+  font-family: var(--font-meta-stack);
+  font-size: 0.8rem;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.project-bar a {
+  color: var(--fg);
+}
+
+.project-header {
+  display: grid;
+  gap: 24px 48px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  padding: clamp(24px, 5vw, 56px) 0 clamp(40px, 6vw, 80px);
+}
+
+.project-intro {
+  align-self: end;
+}
+
+.project-year {
+  color: var(--muted);
+  font-family: var(--font-meta-stack);
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
+.project-description {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.project-photos {
+  display: grid;
+  gap: clamp(64px, 10vw, 144px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.project-photo {
+  margin: 0;
+}
+
+/* The whole photo fits on screen, centred, whatever its orientation. */
+.project-photo-image {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-height: 88vh;
+  max-width: 100%;
+  width: auto;
+}
+
+.project-photo-caption {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.project-photo-description {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.project-pager {
+  margin-top: clamp(64px, 10vw, 144px);
+}
+
+@media (max-width: 1024px) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .project-grid,
+  .project-header {
+    grid-template-columns: 1fr;
+  }
+
+  .project-photo-image {
+    max-height: none;
+    width: 100%;
   }
 }
 
