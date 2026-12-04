@@ -24,12 +24,15 @@ export type Photo = {
   description?: string;
   image: SanityImage;
   year?: number;
+  /** "YYYY-MM-DD", when the exact day is known. */
+  dateTaken?: string;
   camera?: string;
   medium?: 'film' | 'digital';
   format?: '35mm' | '120';
   filmStock?: string;
   location?: string;
   people?: { _id: string; name: string }[];
+  tags?: string[];
 };
 
 export type ProjectSummary = {
@@ -85,7 +88,7 @@ const IMAGE = /* groq */ `{
 
 const PHOTO_FIELDS = /* groq */ `
   _id, title, "slug": slug.current, description,
-  year, camera, medium, format, filmStock, location,
+  year, dateTaken, camera, medium, format, filmStock, location, tags,
   image ${IMAGE},
   people[]->{ _id, name }
 `;

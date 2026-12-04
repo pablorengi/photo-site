@@ -456,13 +456,18 @@ a {
 
 .project-header {
   display: grid;
-  gap: 24px 48px;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  padding: clamp(24px, 5vw, 56px) 0 clamp(40px, 6vw, 80px);
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 0 16px;
+}
+
+/* Smaller than the site-wide .display, so the carousel starts near the top. */
+.project-header .display {
+  font-size: clamp(2.5rem, 5vw, 4rem);
 }
 
 .project-intro {
-  align-self: end;
+  align-self: start;
 }
 
 .project-year {
@@ -743,8 +748,7 @@ a {
 }
 
 @media (max-width: 640px) {
-  .project-grid,
-  .project-header {
+  .project-grid {
     grid-template-columns: 1fr;
   }
 

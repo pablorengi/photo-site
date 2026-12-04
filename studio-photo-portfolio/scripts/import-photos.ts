@@ -7,7 +7,10 @@
  *   Film|<stock>   -> medium = film, filmStock
  *   People|<name>  -> people[] (person documents are created if missing)
  *   Places|<name>  -> location
- *   DateCreated    -> year
+ *   any other keyword (e.g. "Consejo Relleno", or "Events|Consejo Relleno")
+ *                  -> tags[] (the leaf name; parent levels are only grouping)
+ *   DateCreated    -> year, and dateTaken when it includes month and day
+ *                     (except Jan 1, which Lightroom uses when only the year is known)
  *
  * EXIF Make/Model is deliberately ignored: for film scans it describes the
  * scanner, not the camera.
@@ -52,12 +55,14 @@ type Parsed = {
   slug: string;
   title: string;
   year?: number;
+  dateTaken?: string;
   camera?: string;
   medium?: 'film' | 'digital';
   format?: '35mm' | '120';
   filmStock?: string;
   location?: string;
   people: string[];
+  tags: string[];
   warnings: string[];
 };
 
@@ -128,6 +133,39 @@ function keywordsUnder(hierarchical: string[], root: string): string[] {
   return [...new Set(values)];
 }
 
+/** Flat keywords that only say film vs digital, not worth showing as tags. */
+const MEDIUM_KEYWORDS = new Set(['analog', 'analogue', 'film', 'digital']);
+
+/**
+ * Every keyword not mapped to a field: leaves of hierarchies outside the known
+ * roots, plus flat keywords that aren't part of any hierarchy.
+ */
+function otherKeywords(hierarchical: string[], flat: string[]): string[] {
+  const roots = new Set<string>(Object.values(KEYWORD_ROOTS));
+  const inHierarchy = new Set<string>();
+  const tags: string[] = [];
+  for (const keyword of hierarchical) {
+    const parts = keyword
+      .split('|')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length === 0) continue;
+    for (const part of parts) inHierarchy.add(part.toLowerCase());
+    if (!roots.has(parts[0].toLowerCase())) tags.push(parts[parts.length - 1]);
+  }
+  for (const keyword of flat) {
+    const lower = keyword.toLowerCase();
+    if (!inHierarchy.has(lower) && !MEDIUM_KEYWORDS.has(lower)) tags.push(keyword);
+  }
+  const seen = new Set<string>();
+  return tags.filter((tag) => {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function single(values: string[], label: string, warnings: string[]): string | undefined {
   if (values.length > 1)
     warnings.push(`multiple ${label} keywords (${values.join(', ')}); using "${values[0]}"`);
@@ -141,7 +179,8 @@ function parseFile(file: string): Parsed {
   if (!xmp) warnings.push('no XMP metadata found; only title and slug will be set');
 
   const hierarchical = xmp ? xmpList(xmp, 'lr:hierarchicalSubject') : [];
-  const flat = xmp ? xmpList(xmp, 'dc:subject').map((k) => k.toLowerCase()) : [];
+  const flatKeywords = xmp ? xmpList(xmp, 'dc:subject') : [];
+  const flat = flatKeywords.map((k) => k.toLowerCase());
 
   const title = (xmp && xmpList(xmp, 'dc:title')[0]) || stem.replace(/[_]+/g, ' ').trim();
 
@@ -149,6 +188,7 @@ function parseFile(file: string): Parsed {
   const filmStock = single(keywordsUnder(hierarchical, KEYWORD_ROOTS.film), 'Film', warnings);
   const location = single(keywordsUnder(hierarchical, KEYWORD_ROOTS.places), 'Places', warnings);
   const people = keywordsUnder(hierarchical, KEYWORD_ROOTS.people);
+  const tags = otherKeywords(hierarchical, flatKeywords);
 
   const isFilm = Boolean(filmStock) || flat.includes('analog') || flat.includes('film');
   const medium = isFilm ? 'film' : undefined;
@@ -163,13 +203,23 @@ function parseFile(file: string): Parsed {
   if (!camera) warnings.push('no Camera| keyword');
 
   let year: number | undefined;
+  let dateTaken: string | undefined;
   const date =
     xmp && (xmpValue(xmp, 'photoshop:DateCreated') ?? xmpValue(xmp, 'exif:DateTimeOriginal'));
-  const yearMatch = date?.match(/^(\d{4})/);
-  if (yearMatch) {
-    const y = Number(yearMatch[1]);
-    if (y >= 1826 && y <= new Date().getFullYear()) year = y;
-    else warnings.push(`ignoring out-of-range year ${y}`);
+  // "1958", "1958-07", "1958-07-14", "1958-07-14T10:30:00" or EXIF-style "1958:07:14 ...".
+  const dateMatch = date?.match(/^(\d{4})(?:[-:](\d{2})(?:[-:](\d{2}))?)?/);
+  if (dateMatch) {
+    const [, y, m, d] = dateMatch;
+    if (Number(y) >= 1826 && Number(y) <= new Date().getFullYear()) {
+      year = Number(y);
+      // Lightroom fills in 01-01 when only the year is known, so treat Jan 1 as year-only.
+      const placeholder = m === '01' && d === '01';
+      if (m && d && !placeholder && isRealDate(Number(y), Number(m), Number(d)))
+        dateTaken = `${y}-${m}-${d}`;
+      else if (m && d && !placeholder) warnings.push(`ignoring invalid date ${y}-${m}-${d}`);
+    } else {
+      warnings.push(`ignoring out-of-range year ${y}`);
+    }
   } else {
     warnings.push('no capture date (photoshop:DateCreated)');
   }
@@ -179,14 +229,21 @@ function parseFile(file: string): Parsed {
     slug: slugify(stem),
     title,
     year,
+    dateTaken,
     camera,
     medium,
     format,
     filmStock,
     location,
     people,
+    tags,
     warnings,
   };
+}
+
+function isRealDate(year: number, month: number, day: number): boolean {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 // ---------------------------------------------------------------------------
@@ -262,8 +319,17 @@ async function importPhoto(parsed: Parsed, dryRun: boolean): Promise<void> {
       _ref: p.id,
       _key: p.id.replace(/[^a-zA-Z0-9]/g, ''),
     })),
+    tags: parsed.tags,
   };
-  for (const key of ['year', 'camera', 'medium', 'format', 'filmStock', 'location'] as const) {
+  for (const key of [
+    'year',
+    'dateTaken',
+    'camera',
+    'medium',
+    'format',
+    'filmStock',
+    'location',
+  ] as const) {
     if (parsed[key] !== undefined) imported[key] = parsed[key];
   }
 
@@ -337,9 +403,11 @@ async function main() {
     const parsed = parseFile(file);
     console.log(basename(file));
     console.log(
-      `  title="${parsed.title}" slug=${parsed.slug} year=${parsed.year ?? '-'} camera=${parsed.camera ?? '-'} ` +
+      `  title="${parsed.title}" slug=${parsed.slug} year=${parsed.year ?? '-'} ` +
+        `date=${parsed.dateTaken ?? '-'} camera=${parsed.camera ?? '-'} ` +
         `medium=${parsed.medium ?? '-'} format=${parsed.format ?? '-'} filmStock=${parsed.filmStock ?? '-'} ` +
-        `location=${parsed.location ?? '-'} people=[${parsed.people.join(', ')}]`,
+        `location=${parsed.location ?? '-'} people=[${parsed.people.join(', ')}] ` +
+        `tags=[${parsed.tags.join(', ')}]`,
     );
     for (const warning of parsed.warnings) console.log(`  WARN: ${warning}`);
     try {

@@ -17,10 +17,10 @@
   },
   "keywords": ["sanity"],
   "dependencies": {
-    "@sanity/vision": "^6.13.2",
+    "@sanity/vision": "^6.27.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "sanity": "^6.13.2",
+    "sanity": "^6.27.0",
     "styled-components": "^6.1.18"
   },
   "devDependencies": {

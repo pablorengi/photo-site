@@ -54,7 +54,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
       </div>
 
       <header className="project-header">
-        <h1 className="display">{project.title}</h1>
+        <h3 className="display">{project.title}</h3>
         {(project.year || project.description) && (
           <div className="project-intro">
             {project.year && <p className="project-year">{project.year}</p>}
@@ -95,11 +95,13 @@ function toSlide(photo: Photo): CarouselSlide {
     details: {
       location: photo.location,
       year: photo.year,
+      dateTaken: photo.dateTaken,
       camera: photo.camera,
       medium: photo.medium,
       format: photo.format,
       filmStock: photo.filmStock,
       people: photo.people,
+      tags: photo.tags,
     },
     description: photo.description,
   };
