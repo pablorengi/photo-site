@@ -72,8 +72,14 @@ export function ProjectCarousel({ title, slides }: { title: string; slides: Caro
       const id = decodeURIComponent(window.location.hash.slice(1));
       const found = slides.findIndex((item) => item.id === id);
       if (found >= 0) setIndex(found);
+      return found >= 0;
     }
-    fromHash();
+    // Landing on /projects/<slug>#<photo> (e.g. from far down the home grid)
+    // can leave the page scrolled; start at the top so the header and photo show.
+    if (fromHash()) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    }
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
   }, [slides]);

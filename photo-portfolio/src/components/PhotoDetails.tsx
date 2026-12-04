@@ -1,13 +1,21 @@
-import { mediumLabel } from '@/components/PhotoMeta';
+import { dateLabel, mediumLabel } from '@/components/PhotoMeta';
 import type { Photo } from '@/sanity/queries';
 
 /** The fields PhotoDetails shows: any photo works, with or without its image data. */
 export type PhotoDetailFields = Pick<
   Photo,
-  'location' | 'year' | 'camera' | 'medium' | 'format' | 'filmStock' | 'people'
+  | 'location'
+  | 'year'
+  | 'dateTaken'
+  | 'camera'
+  | 'medium'
+  | 'format'
+  | 'filmStock'
+  | 'people'
+  | 'tags'
 >;
 
-/** Location / Year / Camera / Medium / People, skipping empty rows. */
+/** Location / Date / Camera / Medium / People / Tags, skipping empty rows. */
 export function PhotoDetails({
   photo,
   className,
@@ -19,13 +27,15 @@ export function PhotoDetails({
     ?.filter(Boolean)
     .map((person) => person.name)
     .join(', ');
+  const tags = photo.tags?.filter(Boolean).join(', ');
 
   const rows: [string, string | undefined][] = [
     ['Location', photo.location],
-    ['Year', photo.year?.toString()],
+    [photo.dateTaken ? 'Date' : 'Year', dateLabel(photo)],
     ['Camera', photo.camera],
     ['Medium', mediumLabel(photo)],
     ['People', people || undefined],
+    ['Tags', tags || undefined],
   ];
 
   return (

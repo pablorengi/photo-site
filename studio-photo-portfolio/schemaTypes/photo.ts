@@ -45,6 +45,14 @@ export const photo = defineType({
       validation: (rule) => rule.integer().min(1826).max(new Date().getFullYear()),
     }),
     defineField({
+      name: 'dateTaken',
+      title: 'Date Taken',
+      type: 'date',
+      description:
+        'The day the photo was taken, if known. Shown as day and month on the site; leave empty when only the year is known.',
+      options: { dateFormat: 'D MMMM YYYY' },
+    }),
+    defineField({
       name: 'people',
       title: 'People',
       type: 'array',
@@ -102,6 +110,16 @@ export const photo = defineType({
       title: 'Location',
       type: 'string',
       description: 'Where the photo was taken, e.g. Pontevedra',
+    }),
+    defineField({
+      name: 'tags',
+      title: 'Tags',
+      type: 'array',
+      of: [{ type: 'string' }],
+      options: { layout: 'tags' },
+      description:
+        'Other Lightroom keywords shown with the photo, e.g. Consejo Relleno. Filled in by the import script.',
+      validation: (rule) => rule.unique(),
     }),
   ],
   preview: {
